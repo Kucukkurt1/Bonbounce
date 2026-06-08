@@ -1,0 +1,64 @@
+ Q## ADIM ADIM PROTOTİP KURULUMU
+
+### Adım 1: Sahne ve Arka Plan Kurulumu
+
+- **Background Yerleşimi:** Tasarladığımız arka planı sahneye yerleştirin.
+    - *Kritik Ayar:* Sağ alttaki Gemini logosu oyun kamerasının dışında (görünmez) kalacak şekilde çözünürlüğü ve kamera açısını ayarlayın.
+    - *Katman Ayarı:* Arka planın arkada kalması için `Order in Layer` değerini -`1` yapın.
+
+### Adım 2: Oyuncu (Player) Kurulumu
+
+- **Karakter Seçimi:** `Assets > Sprites > Assets > CandyItems` klasörüne girin. `CandyItems_8` ile `CandyItems_31` arasındaki o şeker karakterlerinden birini seçip sahneye atın.
+- **Fizik ve Çarpışma:** Karakter seçildikten sonra Inspector'dan şu bileşenleri ekleyin:
+    - `Box Collider 2D`
+    - `Rigidbody 2D` -> *(Tüyo: Karakterin sütunlara çarpınca takla atmaması için Constraints sekmesinden **Freeze Rotation Z** kutucuğunu işaretlemeyi unutmayın!)*
+
+### Adım 3: Engellerin (Sütunların) Tasarlanması
+
+- **Modeller:** `Assets > Sprites > Assets > Tiles` klasöründe pasta (cake) modelleri var.
+- **Birleştirme:** `cakeLeft`, `cakeRight`, `cakeCenter` ve `cakeMid` parçalarını kullanarak alt ve üst sütunlar oluşturun.
+- **Tek Obje Yapma (Parenting):** Bu parçaları sahnede birleştirip hiyerarşide boş bir `GameObject` (Örn: `Obstacle_Prefab`) altına çocuk olarak bağlayın. İstediğiniz gibi kopyalayıp farklı uzunlukta varyasyonlar tasarlayabilirsiniz.
+- **Çarpışma:** Bu oluşturduğunuz ana engel objesine `Box Collider 2D` ekleyin ve Tag'ini `Obstacle` yapın.
+- **Puan Geçiş Tetikleyicisi (Trigger):** Üst ve alt sütunun tam ortasındaki boşluğa dikey, ince bir `Box Collider 2D` daha ekleyin. Bunun **Is Trigger** kutucuğunu işaretleyin ve Tag'ini `ScoreZone` yapın. Oyuncu buradan geçtiğinde puan kazanacak.
+
+### Adım 4: Haritayı Güzelleştirme & Coin Sistemi
+
+- **Görsel Detaylar:** `Assets > Sprites > Assets` klasöründeki diğer şekerler assetlerini sahneyi güzelleştirmek için ekleyebilirsiniz.
+- **Toplanabilir Coin'ler:** Aynı dizinde Coin assetleri var. Bunları sahneye yerleştirip `Circle Collider 2D` ekleyin, **Is Trigger** kutucuğunu işaretleyin ve Tag'ini `Collectible` yapın.
+
+## 📜 KODLAMA & SCRIPT GÖREVLERİ
+
+Klasörde isimlerini hazır bıraktığım script'lerin içine yazılacak mantıklar şu şekildedir:
+
+### 1. `ObstacleMover.cs`
+
+- **Görevi:** Sütunları ve toplanan coin'leri her karede (Update) sola doğru kaydıracak (`transform.Translate`). Ekranın solundan çıkıp giden objeleri `Destroy` ile hafızadan temizleyecek.
+
+### 2. `ObstacleSpawner.cs`
+
+- **Görevi:** Belirli saniye aralıklarıyla (`InvokeRepeating` veya `Coroutine`) sağ tarafta ekranın dışında yeni engeller doğuracak (`Instantiate`).
+    - *Geliştirme:* Sütunların ve aralarındaki coin'lerin yüksekliklerini (`Y` ekseni) her doğduğunda rastgele (`Random.Range`) değiştirsin ki oyun tekdüze olmasın. (Coin spawn'ı için ayrı script'e gerek yok, spawner engel prefab'ını doğururken coini de içinde doğurabilir).
+
+### 3. `PlayerController.cs`
+
+- **Görevi:**
+    - **Hareket:** Space tuşuna veya Sol Tıka basıldığında Rigidbody2D'ye yukarı doğru anlık bir güç uygulayacak (`velocity` veya `linearVelocity`).
+    - **Ölüm:** `OnCollisionEnter2D` ile `Obstacle` tag'li bir şeye çarparsa oyunu durduracak (Game Over).
+    - **Skor ve Coin:** `OnTriggerEnter2D` fonksiyonunu yazın. Eğer tetiklenen obje `Collectible` Coin ise skoru +1 artırıp coini yok etsin; eğer tetiklenen obje `ScoreZone` (engellerin arası) ise skoru yine +1 artırsın.
+
+## 🖥 ARAYÜZ (UI) & MENÜ SİSTEMİ
+
+### Ana Menü (Main Menu)
+
+- **Tasarım:** Oyunun kendi sahnesi direkt ana menü arka planı olacak. Oyun arka planda dururken üstte Canvas menüsü belirecek.
+- **Butonlar:**
+    1. **Play:** Oyunu başlatır.
+    2. **Settings:** İçi şimdilik boş kalacak, işlevi yok.
+    3. **Credits:** Yapımcılar (bizim isimler) ekranı açılır.
+    4. **Exit:** Oyunu kapatır (`Application.Quit()`).
+- **3 Saniye Geri Sayım (Countdown):** Ana menüde **Play** butonuna basıldığı an oyun direkt başlamayacak. Ekranda büyük bir fontla `3... 2... 1... BAŞLA!` sayacı çıkacak. Bu sayaç bittiğinde zaman akmaya (`Time.timeScale = 1`) ve engeller gelmeye başlayacak.
+
+### Oyun İçi UI
+
+- **Puan Sayacı:** Sağ üst köşede TextMeshPro açın, `PlayerController` içindeki skor değiştikçe burayı güncelleyin.
+- **Pause Butonu:** Sağ üstte duracak. Basıldığında oyunu donduracak (`Time.timeScale = 0`), tekrar basıldığında veya "Resume" denildiğinde devam ettirecek.
